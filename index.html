@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Home & Security ESAI & AMEL - ESP32 MQTT Dashboard</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between py-6 px-4 md:px-8">
+
+  <div class="max-w-7xl mx-auto w-full flex-grow">
+    
+    <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8 pb-6 border-b border-slate-200/80">
+      <div>
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-600 border border-brand-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-600 mr-1.5 animate-pulse"></span>
+            IoT ESP32 MQTT Protocol
+          </span>
+        </div>
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">Smart Home & Security Hub</h1>
+        <p class="text-sm text-slate-500 mt-1">Dashboard Kontrol & Monitoring Real-Time Berbasis MQTT over WebSockets</p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full lg:w-auto">
+        <div class="glass-card flex items-center gap-3 px-5 py-3 rounded-2xl w-full sm:w-auto">
+          <div class="p-2 bg-brand-50 text-brand-600 rounded-xl">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+          </div>
+          <div class="font-mono text-left">
+            <div id="realtime-clock" class="text-lg font-bold text-slate-900 tracking-wide">00:00:00</div>
+            <div id="realtime-date" class="text-[10px] text-slate-500 uppercase tracking-wider">Senin, 20 Juli 2026</div>
+          </div>
+        </div>
+
+        <button id="btn-open-settings" class="glass-card px-4 py-3 rounded-2xl flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-brand-600 hover:border-brand-300 transition-all cursor-pointer w-full sm:w-auto justify-center">
+          <i data-lucide="settings" class="w-4 h-4 text-brand-600"></i>
+          <span>Pengaturan</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div class="glass-card p-5 rounded-3xl lg:col-span-2 flex flex-col justify-between gap-4">
+        <div class="flex justify-between items-center w-full border-b border-slate-100 pb-3">
+          <h3 class="text-xs font-bold text-slate-655 uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="radio" class="w-4 h-4 text-brand-600"></i> Status Gateway & Koneksi MQTT
+          </h3>
+          <button id="btn-open-settings-banner" class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            Konfigurasi
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 my-1">
+          <div class="flex items-center gap-3 p-2.5 bg-slate-50/80 rounded-2xl border border-slate-100">
+            <span class="relative flex h-3 w-3">
+              <span id="conn-pulse" class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-accentRose pulse-offline"></span>
+              <span id="conn-dot" class="relative inline-flex rounded-full h-3 w-3 bg-accentRose"></span>
+            </span>
+            <div>
+              <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Broker MQTT</p>
+              <span id="conn-text" class="text-xs font-extrabold text-accentRose uppercase">DISCONNECTED</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 p-2.5 bg-slate-50/80 rounded-2xl border border-slate-100">
+            <span class="relative flex h-3 w-3">
+              <span id="esp-pulse" class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-accentRose pulse-offline"></span>
+              <span id="esp-dot" class="relative inline-flex rounded-full h-3 w-3 bg-accentRose"></span>
+            </span>
+            <div>
+              <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Hardware ESP32</p>
+              <span id="esp-status-text" class="text-xs font-extrabold text-accentRose uppercase">OFFLINE</span>
+            </div>
+          </div>
+
+          <div class="sm:col-span-2 md:col-span-1 flex flex-col justify-center p-2.5 bg-slate-50/80 rounded-2xl border border-slate-100">
+            <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Endpoint WebSockets</p>
+            <span id="conn-target" class="text-[11px] text-slate-600 font-mono truncate">wss://[Belum Dikonfigurasi]/mqtt</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-5 rounded-3xl flex flex-col justify-between gap-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex items-center gap-3">
+            <div class="p-3 bg-brand-50 text-brand-600 rounded-2xl border border-brand-100">
+              <i data-lucide="activity" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase text-slate-400 tracking-wider">Poller Status</p>
+              <h4 id="poller-status-text" class="text-xs font-bold text-slate-700">Real-Time MQTT</h4>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="p-3 bg-brand-50 text-brand-600 rounded-2xl border border-brand-100">
+              <i data-lucide="shield-check" class="w-5 h-5" id="security-system-icon"></i>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase text-slate-400 tracking-wider">Keamanan</p>
+              <h4 id="security-status-text" class="text-sm font-bold text-accentGreen">Sistem Aman</h4>
+            </div>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-400 font-mono">
+          <span>Pesan MQTT Diterima</span>
+          <span id="mqtt-msg-count" class="font-bold text-brand-600">0</span>
+        </div>
+      </div>
+    </section>
+
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <div class="lg:col-span-1 flex flex-col gap-6">
+        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2 px-1">
+          <i data-lucide="activity" class="w-5 h-5 text-brand-600"></i>
+          Sensor Telemetri (Real-Time)
+        </h2>
+
+        <div id="pir-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[170px] relative overflow-hidden">
+          <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center gap-3">
+              <div id="pir-icon-bg" class="p-3.5 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455 transition-all duration-300">
+                <i data-lucide="eye" id="pir-icon" class="w-6 h-6 transition-transform"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Motion Sensor (PIR)</h3>
+                <p class="text-[10px] text-slate-455 font-mono">Topic: sensor/pir | Pin: GPIO 13</p>
+              </div>
+            </div>
+            <span id="pir-badge" class="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200 uppercase">OFFLINE</span>
+          </div>
+
+          <div class="mt-2">
+            <span class="text-xs text-slate-555 block mb-0.5">Status Deteksi Gerakan</span>
+            <div id="pir-value" class="text-xl font-extrabold text-slate-700">Menghubungkan...</div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400 font-mono">
+            <span>TERAKHIR DETEKSI</span>
+            <span id="pir-last-time">—</span>
+          </div>
+        </div>
+
+        <div id="gas-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[200px] relative overflow-hidden">
+          <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center gap-3">
+              <div id="gas-icon-bg" class="p-3.5 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455 transition-all duration-300">
+                <i data-lucide="wind" id="gas-icon" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Kadar Gas/Asap (MQ-2)</h3>
+                <p class="text-[10px] text-slate-455 font-mono">Topic: sensor/gas | Pin: GPIO 34</p>
+              </div>
+            </div>
+            <span id="gas-badge" class="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200 uppercase">OFFLINE</span>
+          </div>
+
+          <div class="mt-2">
+            <span class="text-xs text-slate-555 block mb-0.5">Kepadatan Gas Analog</span>
+            <div class="flex items-baseline gap-2">
+              <span id="gas-value" class="text-3xl font-black text-slate-700">0</span>
+              <span class="text-xs text-slate-555 font-mono">PPM / 4095 (Ambang: 1500)</span>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex justify-between items-center text-[10px] text-slate-500 mb-1">
+              <span>TINGKAT BAHAYA</span>
+              <span id="gas-status-label" class="font-bold text-slate-500">NORMAL</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="gas-bar" class="h-full bg-brand-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="distance-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[190px]">
+          <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center gap-3">
+              <div id="distance-icon-bg" class="p-3.5 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455">
+                <i data-lucide="ruler" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Sensor Jarak (HC-SR04)</h3>
+                <p class="text-[10px] text-slate-455 font-mono">Topic: sensor/jarak | Trig: 33 Echo: 18</p>
+              </div>
+            </div>
+            <span id="distance-badge" class="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200 uppercase">OFFLINE</span>
+          </div>
+
+          <div class="mt-2">
+            <span class="text-xs text-slate-555 block mb-0.5">Jarak Penghalang Depan Pintu</span>
+            <div class="flex items-baseline gap-1">
+              <span id="distance-value" class="text-3xl font-black text-slate-700">0.0</span>
+              <span class="text-sm font-bold text-slate-500">cm</span>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex justify-between items-center text-[10px] text-slate-500 mb-1">
+              <span>PROKSIMITAS PINTU</span>
+              <span id="distance-proximity-label" class="font-bold text-slate-500">OFFLINE</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200 flex">
+              <div id="distance-bar-fill" class="h-full bg-accentGreen transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="lg:col-span-2 flex flex-col gap-6">
+        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2 px-1">
+          <i data-lucide="sliders" class="w-5 h-5 text-brand-600"></i>
+          Kontrol Aktuator & Sakelar (Real-Time)
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <div id="led-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[220px]">
+            <div class="flex justify-between items-start">
+              <div class="flex items-start gap-4">
+                <div id="led-icon-bg" class="p-4 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455 transition-all duration-300">
+                  <i data-lucide="lightbulb" id="led-icon" class="w-8 h-8 transition-transform duration-350"></i>
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-slate-800">Lampu Indikator (LED)</h3>
+                  <p class="text-xs text-slate-555 mt-0.5">Cmd: cmd/led | State: state/led | Pin: GPIO 32</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <span id="led-status-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200 uppercase">OFFLINE</span>
+                  </div>
+                </div>
+              </div>
+
+              <label class="switch">
+                <input type="checkbox" id="led-toggle" disabled>
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+              <button id="btn-led-on" disabled class="flex-1 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-600 text-xs font-bold border border-brand-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                NYALAKAN
+              </button>
+              <button id="btn-led-off" disabled class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-655 text-xs font-bold border border-slate-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                MATIKAN
+              </button>
+            </div>
+          </div>
+
+          <div id="servo-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[220px] md:row-span-2">
+            <div class="flex justify-between items-start mb-3">
+              <div class="flex items-start gap-4">
+                <div id="servo-icon-bg" class="p-4 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455 transition-all duration-300">
+                  <i data-lucide="lock" id="servo-icon" class="w-8 h-8 transition-transform"></i>
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-slate-800">Pintu Dapur (Servo)</h3>
+                  <p class="text-xs text-slate-555 mt-0.5">Cmd: cmd/servo | State: state/servo | Pin: GPIO 14</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <span id="servo-status-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-555 border border-slate-200 uppercase">OFFLINE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="my-3 flex flex-col items-center justify-center p-4 bg-slate-50 border border-slate-100 rounded-2xl relative overflow-hidden">
+              <span class="text-[10px] font-mono text-slate-400 uppercase tracking-widest mb-1">Simulasi Bukaan Pintu Dapur</span>
+              
+              <div class="relative w-40 h-24 flex items-center justify-center">
+                <svg class="w-full h-full" viewBox="0 0 100 75">
+                  <path d="M 20 60 A 45 45 0 0 1 65 15" fill="none" stroke="rgba(15, 23, 42, 0.1)" stroke-dasharray="3 3" stroke-width="2"/>
+                  <line x1="10" y1="60" x2="90" y2="60" stroke="rgba(15, 23, 42, 0.15)" stroke-width="1.5"/>
+                  <circle cx="20" cy="60" r="3.5" fill="#7c3aed" />
+                  <g id="door-rotate-g" transform="rotate(0, 20, 60)">
+                    <rect x="20" y="57" width="45" height="4" fill="#7c3aed" rx="2" class="shadow-sm" />
+                    <circle cx="58" cy="59" r="1.5" fill="#ffffff" />
+                  </g>
+                </svg>
+              </div>
+
+              <div class="text-center mt-1">
+                <span id="servo-angle-display" class="text-2xl font-black text-slate-800 font-mono block leading-none">0°</span>
+                <span id="servo-angle-text" class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider mt-1">OFFLINE</span>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <div class="flex justify-between items-center text-xs text-slate-600 mb-2">
+                <span>Sesuaikan Derajat Pintu Dapur:</span>
+                <span class="font-bold text-brand-600 font-mono" id="slider-tooltip">0°</span>
+              </div>
+              <input type="range" id="servo-slider" min="0" max="180" value="0" disabled>
+              <div class="flex justify-between text-[10px] text-slate-400 font-mono mt-1.5">
+                <span>0° (Tutup)</span>
+                <span>90°</span>
+                <span>180° (Buka)</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="buzzer-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[220px]">
+            <div class="flex justify-between items-start">
+              <div class="flex items-start gap-4">
+                <div id="buzzer-icon-bg" class="p-4 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455 transition-all duration-300 relative">
+                  <i data-lucide="bell" id="buzzer-icon" class="w-8 h-8 transition-transform duration-350"></i>
+                  <span id="buzzer-wave-1" class="hidden absolute inset-0 rounded-2xl border-2 border-accentRose/60 wave-active" style="animation-delay: 0s"></span>
+                  <span id="buzzer-wave-2" class="hidden absolute inset-0 rounded-2xl border-2 border-accentRose/40 wave-active" style="animation-delay: 0.5s"></span>
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-slate-800">Alarm Sirine (Buzzer)</h3>
+                  <p class="text-xs text-slate-555 mt-0.5">Cmd: cmd/buzzer | State: state/buzzer | Pin: GPIO 27</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <span id="buzzer-status-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-555 border border-slate-200 uppercase">OFFLINE</span>
+                  </div>
+                </div>
+              </div>
+
+              <label class="switch">
+                <input type="checkbox" id="buzzer-toggle" disabled>
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div class="mt-6 p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between text-xs">
+              <span class="text-slate-555">Status Sirine</span>
+              <span class="text-slate-500 font-bold uppercase tracking-wider flex items-center gap-1" id="buzzer-alarm-status">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                OFFLINE
+              </span>
+            </div>
+          </div>
+
+          <div id="relay-card" class="glass-card p-6 rounded-3xl flex flex-col justify-between min-h-[220px]">
+            <div class="flex justify-between items-start">
+              <div class="flex items-start gap-4">
+                <div id="relay-icon-bg" class="p-4 bg-slate-100 border border-slate-200 rounded-2xl text-slate-455 transition-all duration-300">
+                  <i data-lucide="zap" id="relay-icon" class="w-8 h-8"></i>
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-slate-800">Lampu Utama (Relay)</h3>
+                  <p class="text-xs text-slate-555 mt-0.5">Cmd: cmd/relay | State: state/relay | Pin: GPIO 26</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <span id="relay-status-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-555 border border-slate-200 uppercase">OFFLINE</span>
+                  </div>
+                </div>
+              </div>
+
+              <label class="switch">
+                <input type="checkbox" id="relay-toggle" disabled>
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div class="mt-6 p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between text-xs">
+              <span class="text-slate-550">Tegangan AC Relay</span>
+              <span id="relay-voltage-text" class="text-slate-455 font-mono font-bold">OFFLINE</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+
+    <section class="mt-8">
+      <div class="glass-card p-6 rounded-3xl">
+        <div class="flex justify-between items-center mb-4">
+          <div class="flex items-center gap-2">
+            <div class="p-1.5 bg-brand-50 text-brand-600 rounded-lg border border-brand-100">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-sm font-bold tracking-wider text-slate-700 uppercase">
+              Riwayat Aktivitas & Konsol Sistem
+            </h3>
+          </div>
+          <button id="btn-clear-logs" class="text-xs font-semibold px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-655 rounded-xl transition-all border border-slate-200 cursor-pointer">
+            Hapus Log
+          </button>
+        </div>
+        
+        <div id="logs-container" class="h-44 bg-slate-50/70 border border-slate-200 rounded-2xl p-4 font-mono text-xs text-slate-700 overflow-y-auto space-y-1.5 shadow-inner">
+          <div class="text-brand-600 font-semibold">[System] Dashboard diinisialisasi. Menunggu konfigurasi MQTT Broker...</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="max-w-7xl mx-auto w-full text-center mt-8 pt-6 border-t border-slate-200 text-xs text-slate-400 flex flex-col md:flex-row justify-between items-center gap-4">
+    <p>UAS IoT Platform - Kelompok 4 Smart Security Home. Dosen Penguji: Pak Asep.</p>
+    <p class="font-mono">ESP32 Firmware v2.0.0-merged | Web Client v3.0.0-mqtt</p>
+  </footer>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300">
+    <div id="settings-card" class="glass-card bg-white/95 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-200/80 transform scale-95 transition-all duration-300 relative">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-brand-50 text-brand-600 rounded-2xl border border-brand-100">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Pengaturan Broker MQTT</h3>
+            <p class="text-xs text-slate-500">Konfigurasi alamat WebSockets & Kredensial Broker</p>
+          </div>
+        </div>
+        <button id="btn-close-settings" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Host Broker (Domain / IP)</label>
+          <input type="text" id="mqtt-host" placeholder="x21117dd.ala.asia-southeast1.emqxsl.com" 
+            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-slate-800 font-mono text-xs tracking-wider transition-all" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Port (WSS/WS)</label>
+            <input type="text" id="mqtt-port" placeholder="8084" 
+              class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-slate-800 font-mono text-xs tracking-wider transition-all" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Protokol</label>
+            <select id="mqtt-protocol" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-slate-800 font-mono text-xs tracking-wider transition-all">
+              <option value="wss">wss:// (Port 8084 Secure)</option>
+              <option value="ws">ws:// (Port 8083 Non-SSL)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Username</label>
+            <input type="text" id="mqtt-user" placeholder="esai" 
+              class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-slate-800 font-mono text-xs tracking-wider transition-all" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+            <input type="password" id="mqtt-pass" placeholder="admin" 
+              class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 text-slate-800 font-mono text-xs tracking-wider transition-all" />
+          </div>
+        </div>
+
+        <div class="p-3 bg-brand-50/70 border border-brand-100 rounded-2xl flex items-start gap-2.5 text-xs text-brand-800">
+          <i data-lucide="info" class="w-4 h-4 text-brand-600 flex-shrink-0 mt-0.5"></i>
+          <p class="text-[11px] leading-relaxed">
+            Konfigurasi ini akan disimpan secara otomatis di browser (LocalStorage) agar Anda tidak perlu mengetiknya ulang setiap kali membuka dashboard.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+        <button id="btn-cancel-settings" class="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer">
+          Batal
+        </button>
+        <button id="btn-connect-mqtt" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-lg shadow-brand-600/20">
+          <i data-lucide="power" class="w-4 h-4"></i>
+          Simpan & Sambungkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
