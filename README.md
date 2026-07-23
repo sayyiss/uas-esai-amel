@@ -35,6 +35,66 @@ Sistem Otomasi & Monitoring Keamanan Dapur Berbasis **ESP32 DevKitC V4**, **MQTT
 
 ---
 
+## 📊 Diagram Arsitektur & Logika Sistem
+
+### 1. Diagram Arsitektur Komunikasi MQTT
+
+```mermaid
+graph TD
+    subgraph HARDWARE ESP32
+        MQ2["Sensor Gas MQ-2/MQ-6"] --> ESP32["ESP32 DevKitC V4"]
+        PIR["Sensor Gerak PIR"] --> ESP32
+        HC["Sensor HC-SR04 (Pintu Dapur)"] --> ESP32
+        
+        ESP32 --> BUZZER["Buzzer Sirine"]
+        ESP32 --> LED["LED Status"]
+        ESP32 --> RELAY["Relay Lampu Dapur"]
+        ESP32 --> SERVO["Servo Pintu Dapur"]
+        ESP32 --> LCD["LCD 16x2 I2C"]
+    end
+
+    subgraph CLOUD BROKER
+        BROKER[("EMQX MQTT Broker<br/>Port 8883 / 8084 WSS")]
+    end
+
+    subgraph WEB DASHBOARD
+        WEB["Web Dashboard Client<br/>(HTML5 / JS / Tailwind)"]
+    end
+
+    ESP32 -- "Publish MQTTS" --> BROKER
+    BROKER -- "Subscribe Cmd" --> ESP32
+    WEB -- "Publish/Subscribe WSS" --> BROKER
+```
+
+### 2. Diagram Alur (Flowchart) Logika Sistem Dapur
+
+```mermaid
+flowchart TD
+    Start(["Mulai Loop ESP32"]) --> ReadSensors["Baca Data Sensor:<br/>MQ-2 Gas, PIR Motion, HC-SR04 Jarak"]
+    
+    ReadSensors --> GasCheck{"Nilai Gas >= 1500 PPM?"}
+    GasCheck -- "Ya (Bahaya)" --> GasOn["Buzzer ON, LED ON, Servo 90° (Ventilasi)<br/>LCD: BAHAYA!"]
+    GasCheck -- "Tidak (Aman)" --> GasOff["Buzzer OFF & LED OFF<br/>LCD: AMAN"]
+    
+    ReadSensors --> PIRCheck{"PIR Motion = HIGH?"}
+    PIRCheck -- "Ya (Ada Gerakan)" --> LampOn["Relay Lampu = ON<br/>Reset Timer 5s"]
+    PIRCheck -- "Tidak" --> PIRTimer{"> 5s Tanpa Gerakan?"}
+    PIRTimer -- "Ya" --> LampOff["Relay Lampu = OFF"]
+    PIRTimer -- "Tidak" --> KeepLamp["Lampu Tetap Menyala"]
+
+    ReadSensors --> DistCheck{"Jarak HC-SR04 < 50 cm?"}
+    DistCheck -- "Ya (Orang Mendekat)" --> DoorOpen["Servo Rotate 90° (Buka Pintu)<br/>Reset Timer 3s"]
+    DistCheck -- "Tidak" --> DoorTimer{"> 3s Menjauh?"}
+    DoorTimer -- "Ya" --> DoorClose["Servo Rotate 0° (Tutup Pintu)"]
+    DoorTimer -- "Tidak" --> KeepDoor["Pintu Tetap Terbuka"]
+
+    GasOn & GasOff & LampOn & LampOff & KeepLamp & DoorOpen & DoorClose & KeepDoor --> MQTTTele["Publish Telemetri & State ke Broker MQTT"]
+    MQTTTele --> LoopEnd["Tunggu Loop Interval (1.5 Detik)"]
+    LoopEnd --> Start
+```
+
+---
+
 ## 📂 Struktur Repositori Kode Program (Directory Tree)
 
 ```text
