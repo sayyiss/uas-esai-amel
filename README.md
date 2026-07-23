@@ -4,7 +4,7 @@
 ![MQTT Protocol](https://img.shields.io/badge/MQTT-EMQX%20Cloud-0891b2?style=for-the-badge&logo=mqtt)
 ![Vite Web App](https://img.shields.io/badge/Vite-WebSockets-059669?style=for-the-badge&logo=vite)
 
-Sistem Otomasi & Monitoring Keamanan Dapur Berbasis **ESP32 DevKitC V4**, **MQTT WebSockets**, dan **Web Dashboard Real-Time**. Proyek ini dikembangkan untuk memenuhi tugas UAS Mata Kuliah **Mikrokontroler &  Mikroprosesor** (Dosen Penguji: **Asep Hardiyanto Nugroho, S.Kom., M.Kom.**).
+Sistem Otomasi & Monitoring Keamanan Dapur Berbasis **ESP32 DevKitC V4**, **MQTT WebSockets**, dan **Web Dashboard Real-Time**. Proyek ini dikembangkan untuk memenuhi tugas UAS Mata Kuliah **Mikrokontroler & Mikroprosesor** (Dosen Penguji: **Asep Hardiyanto Nugroho, S.Kom., M.Kom.**).
 
 ---
 
@@ -30,7 +30,7 @@ Sistem Otomasi & Monitoring Keamanan Dapur Berbasis **ESP32 DevKitC V4**, **MQTT
 4. **🖥️ Display LCD Dapur 16x2 (Library `hd44780`)**:
    - Menampilkan nilai gas, status keamanan dapur (`AMAN`/`BAHAYA!`), status lampu (`ON`/`OFF`), dan status pintu dapur (`Pnt:BUKA`/`TUTUP`) secara real-time.
 5. **🌐 Web Dashboard Responsif & Modal Pengaturan**:
-   - Mengontrol seluruh aktuator secara dua arah (*bi-directional*) via MQTT WebSockets.
+   - Mengontrol seluruh aktuator secara dua arah (_bi-directional_) via MQTT WebSockets.
    - Form konfigurasi WebSocket tersembunyi dengan rapi di dalam modal dialog pengaturan.
 
 ---
@@ -44,8 +44,8 @@ uas-esai-amel/
 ├── index.html               # Halaman utama Web Dashboard Smart Home
 ├── package.json             # Dependensi npm (Vite, TailwindCSS v4, MQTT.js, Lucide Icons)
 ├── vite.config.js           # Konfigurasi bundler Vite
-├── esp32-uas/
-│   └── esp32-uas.ino        # Kode sumber firmware ESP32 (Arduino C++)
+├── firmware/
+│   └── firmware.ino        # Kode sumber firmware ESP32 (Arduino C++)
 └── src/
     ├── main.js              # Logika JavaScript frontend (Koneksi WebSockets, Modal, DOM)
     ├── style.css            # Styling Vanilla CSS + TailwindCSS (Glassmorphism & Animasi)
@@ -56,16 +56,16 @@ uas-esai-amel/
 
 ## 🔌 Skema Wiring Pinout Hardware (ESP32 DevKitC V4)
 
-| Komponen | Pin Hardware | Pin ESP32 DevKitC V4 | Fungsi |
-| :--- | :--- | :--- | :--- |
-| **LCD 16x2 I2C** | VCC / GND / SDA / SCL | **VIN (5V) / GND / GPIO 21 / GPIO 22** | Tampilan Layar Dapur Real-time (`Gas`, `Lmp`, `Pnt`) |
-| **MQ-2 / MQ-6** | VCC / GND / AO | **5V / GND / GPIO 34** | Input Analog Sensor Gas LPG |
-| **PIR Motion** | VCC / GND / OUT | **5V / GND / GPIO 13** | Input Digital Deteksi Gerakan Lampu |
-| **HC-SR04** | VCC / GND / TRIG / ECHO | **5V / GND / GPIO 33 / GPIO 18** | Input Jarak Orang/Tangan Pintu Dapur |
-| **Servo Motor** | VCC / GND / PWM | **5V / GND / GPIO 14** | Aktuator Buka/Tutup Pintu Dapur |
-| **Relay Lampu** | VCC / GND / IN | **5V / GND / GPIO 26** | Aktuator Lampu Dapur AC 220V |
-| **Buzzer Sirine** | VCC / GND | **GPIO 27 / GND** | Alarm Kebocoran Gas |
-| **LED Status** | Anoda / Katoda | **GPIO 32 / GND** | Indikator Visual Bahaya Gas |
+| Komponen          | Pin Hardware            | Pin ESP32 DevKitC V4                   | Fungsi                                               |
+| :---------------- | :---------------------- | :------------------------------------- | :--------------------------------------------------- |
+| **LCD 16x2 I2C**  | VCC / GND / SDA / SCL   | **VIN (5V) / GND / GPIO 21 / GPIO 22** | Tampilan Layar Dapur Real-time (`Gas`, `Lmp`, `Pnt`) |
+| **MQ-2 / MQ-6**   | VCC / GND / AO          | **5V / GND / GPIO 34**                 | Input Analog Sensor Gas LPG                          |
+| **PIR Motion**    | VCC / GND / OUT         | **5V / GND / GPIO 13**                 | Input Digital Deteksi Gerakan Lampu                  |
+| **HC-SR04**       | VCC / GND / TRIG / ECHO | **5V / GND / GPIO 33 / GPIO 18**       | Input Jarak Orang/Tangan Pintu Dapur                 |
+| **Servo Motor**   | VCC / GND / PWM         | **5V / GND / GPIO 14**                 | Aktuator Buka/Tutup Pintu Dapur                      |
+| **Relay Lampu**   | VCC / GND / IN          | **5V / GND / GPIO 26**                 | Aktuator Lampu Dapur AC 220V                         |
+| **Buzzer Sirine** | VCC / GND               | **GPIO 27 / GND**                      | Alarm Kebocoran Gas                                  |
+| **LED Status**    | Anoda / Katoda          | **GPIO 32 / GND**                      | Indikator Visual Bahaya Gas                          |
 
 ---
 
@@ -83,6 +83,7 @@ uas-esai-amel/
 ## 🚀 Cara Menjalankan Proyek Lokal
 
 ### 1. Web Dashboard (Node.js & Vite)
+
 ```bash
 # Clone repositori
 git clone https://github.com/username/repository-name.git
@@ -99,6 +100,7 @@ npm run build
 ```
 
 ### 2. Upload Firmware ESP32
+
 1. Buka berkas `firmware/firmware.ino` di **Arduino IDE**.
 2. Pastikan library terinstall: `hd44780`, `PsychicMqttClient`, `ESP32Servo`.
 3. Pilih Board **ESP32 Dev Module** dan Port COM yang sesuai.
@@ -106,4 +108,4 @@ npm run build
 
 ---
 
-*UAS Mikrokontroler & Mikroprosesor (2026)*
+_UAS Mikrokontroler & Mikroprosesor (2026)_
